@@ -1,0 +1,168 @@
+{% extends 'scraper/base.html' %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-md-5">
+        {% if plant.images.first %}
+        <img src="{{ plant.images.first.image.url }}" class="img-fluid rounded shadow-sm" alt="{{ plant.common_name }}">
+        {% else %}
+        <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded shadow-sm"
+            style="height: 400px; width: 100%;">
+            <span>No Image Available</span>
+        </div>
+        {% endif %}
+
+        {% if plant.source_url %}
+        <a href="{{ plant.source_url }}" target="_blank" class="btn btn-outline-secondary w-100 mt-3">View on
+            Perenual</a>
+        {% endif %}
+    </div>
+
+    <div class="col-md-7">
+        <h1 class="display-5 text-success">{{ plant.common_name }}</h1>
+        <h3 class="text-muted fst-italic mb-1">{{ plant.scientific_name }}</h3>
+
+        {% if plant.alternative_name %}
+        <h4 class="text-secondary fst-italic mb-3">{{ plant.alternative_name }}</h4>
+        {% else %}
+        <div class="mb-3"></div>
+        {% endif %}
+
+        {% if plant.description %}
+        <div class="card border-0 shadow-sm mt-2 mb-4">
+            <div class="card-body bg-light rounded text-dark text-start" style="font-size: 0.95rem;">
+                {{ plant.description }}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Plant Characteristics</h5>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% if plant.cycle %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Life Cycle</strong>
+                    <span>{{ plant.cycle }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.watering %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Watering Needs</strong>
+                    <span class="badge bg-primary rounded-pill">{{ plant.watering }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.sunlight %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Sunlight Requirements</strong>
+                    <span class="badge bg-warning text-dark rounded-pill">{{ plant.sunlight }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.hardiness_zone %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Hardiness Zone</strong>
+                    <span>{{ plant.hardiness_zone }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.flowers %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Flowers</strong>
+                    <span>{{ plant.flowers }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.soil %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Soil Type</strong>
+                    <span>{{ plant.soil }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.cones %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Cones</strong>
+                    <span>{{ plant.cones }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.leaf %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Leaf Type</strong>
+                    <span>{{ plant.leaf }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.growth_rate %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Growth Rate</strong>
+                    <span>{{ plant.growth_rate }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.maintenance %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Maintenance</strong>
+                    <span>{{ plant.maintenance }}</span>
+                </li>
+                {% endif %}
+
+                {% if plant.care_level %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <strong>Care Level</strong>
+                    <span>{{ plant.care_level }}</span>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        {% if plant.watering_description or plant.sunlight_description or plant.pruning_description %}
+        <div class="mt-4 pt-2">
+            <h3 class="mb-4 text-success border-bottom pb-2">Detailed Care Guides</h3>
+            
+            {% if plant.watering_description %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-primary bg-opacity-10 py-3 d-flex align-items-center">
+                    <i class="bi bi-droplet-fill text-primary me-2 fs-4"></i>
+                    <h5 class="mb-0 text-primary">Watering Guide</h5>
+                </div>
+                <div class="card-body bg-white text-dark text-start">
+                    <p class="mb-0">{{ plant.watering_description|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if plant.sunlight_description %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-warning bg-opacity-10 py-3 d-flex align-items-center">
+                    <i class="bi bi-sun-fill text-warning-emphasis me-2 fs-4"></i>
+                    <h5 class="mb-0 text-dark">Sunlight Requirements</h5>
+                </div>
+                <div class="card-body bg-white text-dark text-start">
+                    <p class="mb-0">{{ plant.sunlight_description|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if plant.pruning_description %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-secondary bg-opacity-10 py-3 d-flex align-items-center">
+                    <i class="bi bi-scissors text-secondary me-2 fs-4"></i>
+                    <h5 class="mb-0 text-secondary">Pruning Tips</h5>
+                </div>
+                <div class="card-body bg-white text-dark text-start">
+                    <p class="mb-0">{{ plant.pruning_description|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <p class="text-muted mt-4"><small>Added on: {{ plant.created_at|date:"M d, Y H:i" }}</small></p>
+    </div>
+</div>
+{% endblock %}

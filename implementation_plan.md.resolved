@@ -1,0 +1,83 @@
+# Implementation Plan: Perenual Plant Scraper
+
+## Goal Description
+Build a Django-based system to manage and display plant species data scraped from `https://perenual.com/plant-species-database-search-finder`. The user wants to extract the common name, scientific name, all detailed characteristics (Cycle, Watering, Sunlight, Hardiness Zone, etc.), and download/save the plant images locally. The system requires a backend scraper script combining Selenium (for infinite scroll handling) and BeautifulSoup4 (for parsing), and a frontend (HTML/CSS/JS) to control the scraper and display the collected data.
+
+## Proposed Changes
+
+### Database Models
+
+#### [NEW] scraper/models.py
+Create the following models to store the scraped data:
+*   `Plant`:
+    *   `common_name` (CharField)
+    *   `scientific_name` (CharField)
+    *   `cycle` (CharField, null, blank)
+    *   `watering` (CharField, null, blank)
+    *   `sunlight` (CharField, null, blank)
+    *   `hardiness_zone` (CharField, null, blank)
+    *   `leaf` (CharField, null, blank)
+    *   `growth_rate` (CharField, null, blank)
+    *   `care_level` (CharField, null, blank)
+    *   `source_url` (URLField, unique) - to avoid duplicate scraping
+    *   `created_at` (DateTimeField, auto_now_add)
+*   `PlantImage`:
+    *   `plant` (ForeignKey to `Plant`, related_name='images')
+    *   `image` (ImageField, upload_to='plants/')
+    *   `source_image_url` (URLField)
+
+### Scraper Logic
+
+#### [NEW] scraper/services/perenual_scraper.py
+Create a dedicated service class `PerenualScraper` encapsulating the scraping logic:
+1.  **Initialize Selenium WebDriver**: Configure headless Chrome/Firefox.
+2.  **`start_scraping(target_url)`**:
+    *   Navigate to the main search page.
+    *   Implement logic to scroll down to trigger infinite loading and collect a set number of plant card URLs (href attributes from `a.search-container-box`).
+    *   Iterate through the collected URLs.
+3.  **`scrape_plant_details(plant_url)`**:
+    *   Navigate to the plant detail page.
+    *   Use BeautifulSoup4 to parse the HTML.
+    *   Extract Common Name (`h1`) and Scientific Name (`h1 + p i` or similar).
+    *   Extract details by finding elements containing text like "Watering:", "Sun:", etc., and grabbing their associated values.
+    *   Extract primary image URL.
+    *   Save data to Django `Plant` model.
+    *   Download the image using `requests` and save to the `PlantImage` model's `ImageField`.
+    *   Implement delays (`time.sleep`) to respect the server and avoid blocking.
+
+### Django Views & Templates (Control Panel)
+
+#### [MODIFY] scraper/views.py
+*   `DashboardView`: Display statistics (total scraped plants, etc.) and a button to trigger the scraper.
+*   `PlantListView`: Display the scraped data in a grid/table format.
+*   `PlantDetailView`: Display all details and images of a specific plant.
+*   *API Endpoint or specific view (`trigger_scraper`)*: A view that can be called asynchronously (via JS/AJAX) to run the `PerenualScraper.start_scraping` method in the background.
+
+#### [NEW] scraper/templates/scraper/
+Create the frontend templates:
+*   `base.html`: Common layout (Navbar, Footer, Bootstrap/Tailwind CDN or custom CSS).
+*   `dashboard.html`: Scraper control interface.
+*   `plant_list.html`: Beautiful grid display of scraped plants.
+*   `plant_detail.html`: Detailed view of a single plant.
+
+#### [MODIFY] core/urls.py and scraper/urls.py
+*   Wire up the views created above.
+
+#### [MODIFY] core/settings.py
+*   Configure `MEDIA_URL` and `MEDIA_ROOT` to handle downloaded images locally.
+*   Add `scraper` to `INSTALLED_APPS`.
+
+## Verification Plan
+
+### Automated Tests
+Currently, we will not write extensive automated tests for the scraper itself, as website structures change. We will focus on verifying the Django models and views.
+*   `python manage.py makemigrations` and `python manage.py migrate` should run without errors.
+
+### Manual Verification
+1.  Run the Django development server: `python manage.py runserver 0.0.0.0:8000`.
+2.  Navigate to the dashboard URL.
+3.  Click the "Start Scraping" button on the dashboard.
+4.  Monitor the terminal output or a progress indicator (if implemented) to see the scraper navigating and extracting data.
+5.  Navigate to the Plant List page. Verify that new plant cards are appearing with their common names, scientific names, and images.
+6.  Click on a plant card to view its details. Verify that all extracted features (Watering, Sunlight, etc.) are displayed correctly and the image is served from the local media directory (`/media/plants/...`).
+7.  Check the configured `MEDIA_ROOT` folder in the project directory to ensure the physical image files (`.jpg`, [.png](file:///home/harf/.gemini/antigravity/brain/710351c8-92df-4b64-a5b5-6c8a00e1c881/bottom_of_search_page_1772389701404.png), etc.) are actively being downloaded and saved.

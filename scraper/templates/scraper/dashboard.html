@@ -1,0 +1,133 @@
+{% extends 'scraper/base.html' %}
+
+{% block content %}
+<div class="row text-center mt-5">
+    <div class="col-md-12">
+        <div class="hero mb-5 shadow">
+            <h1 class="display-4">Plant Mapping & Data Extraction</h1>
+            <p class="lead">Start the automated scraper to gather data from Perenual's Search Database.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row align-items-center justify-content-center">
+    <div class="col-md-6 text-center p-4 shadow-sm bg-white rounded">
+        <h3>Database Status</h3>
+        <h1 class="text-success mt-3" id="plantCount">{{ total_plants }}</h1>
+        <p class="text-muted">Plants currently in local storage.</p>
+        <hr>
+        <div class="mb-3 text-start">
+            <label for="maxPlants" class="form-label fw-bold">Maximum Plants to Scrape</label>
+            <input type="number" class="form-control" id="maxPlants" value="10" min="1" max="500">
+            <div class="form-text">Limit how many new plants to fetch in this job.</div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button id="scrapeBtn" class="btn btn-lg btn-success flex-grow-1" {% if is_running %}disabled{% endif %}>
+                {% if is_running %}
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Scraper
+                Running...
+                {% else %}
+                🚀 Start New Scraping Job
+                {% endif %}
+            </button>
+            <button id="stopBtn" class="btn btn-lg btn-danger {% if not is_running %}d-none{% endif %}">🛑 Stop
+                Scraper</button>
+        </div>
+
+        <div id="statusAlert" class="alert mt-3 d-none" role="alert"></div>
+
+        <div class="mt-3 text-muted small">
+            <i class="bi bi-info-circle"></i> Refresh the page to update logs and status.
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4>Scraping Logs (Refresh page to update)</h4>
+            <button id="clearLogsBtn" class="btn btn-sm btn-outline-secondary">🗑️ Clear Logs</button>
+        </div>
+        <pre id="logTerminal" class="p-3 rounded text-start"
+            style="background-color: #1e1e1e; color: #00ff00; height: 350px; overflow-y: scroll; font-size: 0.9rem; white-space: pre-wrap; font-family: monospace;">{{ initial_logs }}</pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const scrapeBtn = document.getElementById('scrapeBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearLogsBtn = document.getElementById('clearLogsBtn');
+    const alertBox = document.getElementById('statusAlert');
+    const logTerminal = document.getElementById('logTerminal');
+
+    // Trigger Scraping
+    scrapeBtn.addEventListener('click', function () {
+        const maxPlants = document.getElementById('maxPlants').value;
+
+        scrapeBtn.disabled = true;
+        scrapeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Starting...';
+
+        fetch("{% url 'scraper:trigger_scraping' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ max_plants: parseInt(maxPlants) })
+        })
+            .then(response => response.json())
+            .then(data => {
+                alertBox.classList.remove('d-none', 'alert-danger', 'alert-success');
+                alertBox.classList.add('alert-success');
+                alertBox.innerHTML = data.message + ". <br><strong>Please refresh the page in a few moments to see the logs.</strong>";
+                stopBtn.classList.remove('d-none');
+                stopBtn.disabled = false;
+            })
+            .catch(error => {
+                alertBox.classList.remove('d-none', 'alert-info');
+                alertBox.classList.add('alert-danger');
+                alertBox.innerHTML = 'Error starting scraper.';
+                scrapeBtn.disabled = false;
+                scrapeBtn.innerHTML = '🚀 Start New Scraping Job';
+            });
+    });
+
+    // Stop Scraping
+    stopBtn.addEventListener('click', function () {
+        stopBtn.disabled = true;
+        stopBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Stopping...';
+
+        fetch("{% url 'scraper:trigger_scraping_stop' %}", {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        })
+            .then(response => response.json())
+            .then(data => {
+                alertBox.classList.remove('d-none', 'alert-info', 'alert-success');
+                alertBox.classList.add('alert-warning');
+                alertBox.innerHTML = 'Stop signal sent. Refresh the page to check if it stopped.';
+            });
+    });
+
+    // Clear Logs
+    clearLogsBtn.addEventListener('click', function () {
+        if (confirm('Are you sure you want to clear the logs?')) {
+            fetch("{% url 'scraper:clear_scraping_logs' %}", {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+                .then(() => {
+                    logTerminal.textContent = "Logs cleared. Refresh the page.";
+                });
+        }
+    });
+
+    // Auto-scroll log terminal to bottom on load
+    window.onload = function () {
+        logTerminal.scrollTop = logTerminal.scrollHeight;
+    };
+</script>
+{% endblock %}
